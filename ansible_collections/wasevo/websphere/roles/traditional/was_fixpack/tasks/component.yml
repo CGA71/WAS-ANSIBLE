@@ -83,18 +83,32 @@
   vars:
     _unknown: "{{ _fp_components | reject('in', fixpack_component_catalog.keys() | list) | list }}"
 
+# Each product in each of its homes. sdk is the Java SDK of the WAS home(s);
+# sdk@ihs and sdk@plg the one IHS and the plugin each carry in their own home
+# - ihs, plg and ihs-plg update it with them. A come back with no SDK version
+# leaves the Java of IHS and the plugin as it is. One product in one home is
+# listed once, whatever the components that ask for it.
 - name: What the component means on this server
   ansible.builtin.set_fact:
     _fp_items: >-
       {%- set out = [] -%}
+      {%- set seen = [] -%}
       {#- The products of every component asked, each once, in the catalogue's
-          order: WAS before its SDK, IHS before the plugin. -#}
+          order: each product before its SDK - WAS, IHS, the plugin, then the
+          SDK of IHS and the plugin, then the WAS homes' SDK. -#}
       {%- set asked = [] -%}
       {%- for c in _fp_components -%}{%- set _ = asked.extend(fixpack_component_catalog[c]) -%}{%- endfor -%}
-      {%- for p in ['was', 'sdk', 'ihs', 'plg'] if p in asked -%}
-      {%-   for h in _fp_homes[p if p in ['ihs', 'plg'] else 'was'] -%}
-      {%-     set _ = out.append({'product': p, 'home': h, 'version': _fp_versions[p]}) -%}
-      {%-   endfor -%}
+      {%- for p in ['was', 'ihs', 'plg', 'sdk@ihs', 'sdk@plg', 'sdk'] if p in asked -%}
+      {%-   set prod = p.split('@')[0] -%}
+      {%-   set of = p.split('@')[1] if '@' in p else '' -%}
+      {%-   if not (of and _fp_rollback and _fp_versions.sdk == '') -%}
+      {%-     for h in _fp_homes[of or (p if p in ['ihs', 'plg'] else 'was')] -%}
+      {%-       if (prod ~ '|' ~ h) not in seen -%}
+      {%-         set _ = seen.append(prod ~ '|' ~ h) -%}
+      {%-         set _ = out.append({'product': prod, 'home': h, 'version': _fp_versions[prod], 'of': of}) -%}
+      {%-       endif -%}
+      {%-     endfor -%}
+      {%-   endif -%}
       {%- endfor -%}{{ out }}
 
 - name: Every version and every home must be given
@@ -137,6 +151,29 @@
   vars:
     _unread: "{{ _fp_state | selectattr('installed', 'equalto', '?') | list }}"
 
+# The Java SDK of IHS or of the plugin must be found where the product is:
+# a home that carries IHS (or the plugin) but no java under
+# was_java_bin_subdir would be "not installed here, left alone" - and the
+# fix pack would succeed with that Java at its old level.
+- name: Refuse an IHS or plugin home whose Java SDK is not found
+  ansible.builtin.assert:
+    that:
+      - _lost | length == 0
+    fail_msg: >-
+      {% for s in _lost %}{{ s.home }} carries {{ fixpack_products[s.of].label }} but no
+      {{ s.home }}/{{ fixpack_sdk_bin_subdir }}/java. {% endfor %}Its Java SDK is updated
+      with it: set was_java_bin_subdir to where it is (group_vars/all/25_install_dirs.yml).
+    quiet: true
+  vars:
+    _lost: >-
+      {%- set out = [] -%}
+      {%- for s in _fp_state if s.of | default('') and s.installed == 'absent' -%}
+      {%-   if _fp_state | selectattr('product', 'equalto', s.of) | selectattr('home', 'equalto', s.home)
+               | rejectattr('installed', 'equalto', 'absent') | list | length > 0 -%}
+      {%-     set _ = out.append(s) -%}
+      {%-   endif -%}
+      {%- endfor -%}{{ out }}
+
 - name: Work out what to update
   ansible.builtin.set_fact:
     _fp_todo: >-
@@ -178,7 +215,9 @@
       {%-   set what = 'not installed here, left alone' if s.installed == 'absent'
                        else ('already at the version' if s.installed == s.version
                        else ('to roll back' if _fp_rollback else 'to update')) -%}
-      {%-   set _ = out.append(fixpack_products[s.product].label ~ ' ' ~ s.home ~ ' : '
+      {%-   set _ = out.append(fixpack_products[s.product].label
+                               ~ ((' of ' ~ fixpack_products[s.of].label) if s.of | default('') else '')
+                               ~ ' ' ~ s.home ~ ' : '
                                ~ s.installed ~ ' -> ' ~ s.version ~ ' (' ~ what ~ ')') -%}
       {%- endfor -%}{{ out }}
 

@@ -12,10 +12,12 @@
 #                         empty: the IHS home
 #
 # The fix pack is the was_fixpack role's form way (tasks/component.yml), as
-# the WAS fix pack job. sdk updates the Java SDK of the IHS and plugin homes.
+# the WAS fix pack job. ihs, plg and ihs-plg update the Java SDK of their own
+# home with them (fixpack_sdk_version), and read it back; sdk alone updates
+# the Java SDK of the IHS and plugin homes.
 # When the fix pack fails, the instances stay stopped.
 #
-#   ansible-playbook -i inventories/aix <this> -e fixpack_component=ihs-plg,sdk
+#   ansible-playbook -i inventories/aix <this> -e fixpack_component=ihs-plg
 #
 # AWX: "WAS AIX - Fix pack: IHS and plugin".
 

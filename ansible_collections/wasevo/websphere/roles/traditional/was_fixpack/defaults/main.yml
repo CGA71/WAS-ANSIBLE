@@ -6,9 +6,12 @@
 #   was       WAS ND                  in the WAS home(s)
 #   sdk       the Java SDK            in the WAS home(s)
 #   was-sdk   WAS ND and its SDK      in the WAS home(s), one imcl run each
-#   ihs       IBM HTTP Server         in the IHS home
-#   plg       the web server plugin   in the plugin home
-#   ihs-plg   IHS and the plugin      each in its home
+#   ihs       IBM HTTP Server         in the IHS home, with its Java SDK
+#   plg       the web server plugin   in the plugin home, with its Java SDK
+#   ihs-plg   IHS and the plugin      each in its home, each with its Java SDK
+# IHS and the plugin each carry their own Java SDK, installed in their home
+# (<home>/java/8.0): it is updated with them, to fixpack_sdk_version, and
+# read back. A come back with no SDK version leaves it as it is.
 # One or several: the AWX survey question is a multiple select, sent as a
 # list; a string with commas works too (was,ihs-plg).
 fixpack_component: ""
@@ -85,9 +88,11 @@ fixpack_component_catalog:
   was: [was]
   sdk: [sdk]
   was-sdk: [was, sdk]
-  ihs: [ihs]
-  plg: [plg]
-  ihs-plg: [ihs, plg]
+  # sdk@ihs, sdk@plg: the Java SDK of the IHS home, of the plugin home -
+  # sdk alone is the WAS home's.
+  ihs: [ihs, sdk@ihs]
+  plg: [plg, sdk@plg]
+  ihs-plg: [ihs, plg, sdk@ihs, sdk@plg]
 
 # ---------------------------------------------------------------------------
 # The environment's response files - tasks/response_files.yml

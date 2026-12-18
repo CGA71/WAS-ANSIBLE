@@ -4,7 +4,7 @@
   "spec": [
     {
       "question_name": "Component",
-      "question_description": "One or several. was: WAS ND. sdk: the Java SDK of the WAS home. was-sdk: both. ihs: IBM HTTP Server. plg: the web server plugin. ihs-plg: both.",
+      "question_description": "One or several. was: WAS ND. sdk: the Java SDK of the WAS home. was-sdk: both. ihs: IBM HTTP Server. plg: the web server plugin. ihs-plg: both. IHS and the plugin each update the Java SDK of their own home with them (SDK version).",
       "variable": "fixpack_component",
       "type": "multiselect",
       "required": true,
