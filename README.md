@@ -1891,6 +1891,17 @@ The report host and its directory are the inventory's, not the code's: group `di
 
 The `jvm-batch` step of the CI job `checks` runs it against two fake servers ([`ci/test-discover-hosts.sh`](ci/test-discover-hosts.sh)): a deployment manager whose wsadmin answers, a node read from its repository, an IHS with two instances, a copy in CRLF run with `sh`; the groups, the variables, the environment filter, and that the file parses.
 
+## 29. ServiceNow and the HTML report of the workflows (study, 2027)
+
+**Not written yet: a study to take up in 2027.** A separate collection, `wasevo.change`, kept in this repository, would wrap every AWX workflow:
+- at launch, it moves the ServiceNow change typed in the form to **Implement**;
+- if the workflow succeeds, it builds an **HTML report** of the successful actions, closes the change with that report attached, and mails it to a distribution list;
+- **a failure sends nothing**, and the change stays in Implement.
+
+`ci/awx/apply-change.sh` would add the begin and close nodes to every workflow, so a new workflow is covered without touching its own script.
+
+The full solution, the ServiceNow API, the AWX wiring, the tests and the **prerequisites** are in [`docs/snow-change.md`](docs/snow-change.md).
+
 ---
 
 <a name="français"></a>
@@ -3805,3 +3816,14 @@ Dans AWX la sélection est celle de l'inventaire : l'environnement par `<env>:&d
 L'hôte de dépôt et son répertoire sont ceux de l'inventaire, pas du code : groupe `discover_report` dans [`inventories/aix/hosts.yml`](inventories/aix/hosts.yml), `discover_report_dir` dans [`group_vars/discover_report.yml`](inventories/aix/group_vars/discover_report.yml) ; le *Destination directory* du formulaire le remplace pour un lancement. Il est écrit avec le compte de la credential Machine du job, sans escalade (`discover_report_become`). Le fichier livré par le rôle et `inventories/discover/discover-hosts.sh` sont le même ; le test le vérifie.
 
 L'étape `jvm-batch` du job CI `checks` l'exécute contre deux faux serveurs ([`ci/test-discover-hosts.sh`](ci/test-discover-hosts.sh)) : un gestionnaire de déploiement dont wsadmin répond, un nœud lu dans son dépôt, un IHS à deux instances, une copie en CRLF lancée avec `sh` ; les groupes, les variables, le filtre d'environnement, et que le fichier se lit.
+
+## 29. ServiceNow et le rapport HTML des workflows (étude, 2027)
+
+**Pas encore écrit : une étude à reprendre en 2027.** Une collection séparée, `wasevo.change`, gardée dans ce dépôt, envelopperait chaque workflow AWX :
+- au lancement, elle passe en **Implement** le changement ServiceNow saisi dans le formulaire ;
+- si le workflow réussit, elle construit un **rapport HTML** des actions réussies, clôture le changement avec ce rapport en pièce jointe, et l'envoie par mail à une liste de diffusion ;
+- **un échec n'envoie rien**, et le changement reste en Implement.
+
+`ci/awx/apply-change.sh` ajouterait les nœuds de début et de clôture à chaque workflow, si bien qu'un nouveau workflow est couvert sans toucher à son propre script.
+
+La solution complète, l'API ServiceNow, le branchement dans AWX, les tests et les **prérequis** sont dans [`docs/snow-change.md`](docs/snow-change.md).
