@@ -1764,6 +1764,8 @@ Three paths, in this order, each with its own stop and start. Each one applies t
 
 The three ask **Environment** and **Server** (`ci/awx/surveys/fixpack-target.json`); [`ci/awx/apply-fixpack.sh`](ci/awx/apply-fixpack.sh) declares them. When a fix pack fails, what it was applied to stays stopped: starting binaries a failed update left half-written is not a decision a playbook takes.
 
+The operations manual of the three fix pack workflows as built in the fab AWX — WAS and its SDK, the come back, IHS with the plugin and their SDK — their forms, a campaign, the checks, what to do on failure and the points to correct before production: [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md) (French).
+
 ### JVM batches
 
 A node carries many JVMs. Stopping or starting them all at once is a memory and CPU storm; one at a time takes hours. So they are stopped and started **by batch**: a batch is every application server JVM whose maximum heap falls in a size range, handled all at once.
@@ -3689,6 +3691,8 @@ Trois chemins, dans cet ordre, chacun avec son arrêt et sa relance. Chacun appl
 | 3 | **IHS et le plugin** | job *WAS AIX - Fix pack: IHS and plugin* ([`traditional_fixpack_ihs.yml`](ansible_collections/wasevo/websphere/playbooks/traditional_fixpack_ihs.yml), rôle [`ihs_fixpack`](ansible_collections/wasevo/websphere/roles/traditional/ihs_fixpack/defaults/main.yml)) | arrêt de chaque instance Apache → IHSPLG (IHS + plugin + SDK) → démarrage de chaque instance |
 
 Les trois demandent **Environment** et **Server** (`ci/awx/surveys/fixpack-target.json`) ; [`ci/awx/apply-fixpack.sh`](ci/awx/apply-fixpack.sh) les déclare. Quand un fix pack échoue, ce à quoi il s'appliquait reste arrêté : démarrer des binaires qu'une mise à jour ratée a laissés à moitié écrits n'est pas une décision qu'un playbook prend.
+
+Le manuel d'exploitation des trois workflows de fix pack tels qu'ils sont construits dans l'AWX de fabrication — WAS et son SDK, le retour arrière, IHS avec le plugin et leur SDK — leurs formulaires, une campagne, les contrôles, la conduite en cas d'échec et les points à corriger avant la production : [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md).
 
 ### Les lots de JVM
 
