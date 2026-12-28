@@ -1900,7 +1900,7 @@ The `jvm-batch` step of the CI job `checks` runs it against two fake servers ([`
 
 `ci/awx/apply-change.sh` would add the begin and close nodes to every workflow, so a new workflow is covered without touching its own script.
 
-The full solution, the ServiceNow API, the AWX wiring, the tests and the **prerequisites** are in [`docs/snow-change.md`](docs/snow-change.md).
+The full solution, the ServiceNow API, the AWX wiring, the tests and the **prerequisites** are in [`docs/snow-change.md`](docs/snow-change.md). A shorter summary, in French, with the wiring drawn and the prerequisites as a checklist: [`docs/snow-change-synthese.md`](docs/snow-change-synthese.md).
 
 ---
 
@@ -3826,4 +3826,4 @@ L'étape `jvm-batch` du job CI `checks` l'exécute contre deux faux serveurs ([`
 
 `ci/awx/apply-change.sh` ajouterait les nœuds de début et de clôture à chaque workflow, si bien qu'un nouveau workflow est couvert sans toucher à son propre script.
 
-La solution complète, l'API ServiceNow, le branchement dans AWX, les tests et les **prérequis** sont dans [`docs/snow-change.md`](docs/snow-change.md).
+La solution complète, l'API ServiceNow, le branchement dans AWX, les tests et les **prérequis** sont dans [`docs/snow-change.md`](docs/snow-change.md). Une synthèse plus courte, avec le schéma du branchement et les prérequis en liste à cocher : [`docs/snow-change-synthese.md`](docs/snow-change-synthese.md).
