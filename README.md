@@ -1764,7 +1764,7 @@ Three paths, in this order, each with its own stop and start. Each one applies t
 
 The three ask **Environment** and **Server** (`ci/awx/surveys/fixpack-target.json`); [`ci/awx/apply-fixpack.sh`](ci/awx/apply-fixpack.sh) declares them. When a fix pack fails, what it was applied to stays stopped: starting binaries a failed update left half-written is not a decision a playbook takes.
 
-The operations manual of the three fix pack workflows as built in the fab AWX — WAS and its SDK, the come back, IHS with the plugin and their SDK — their forms, a campaign, the checks, what to do on failure and the points to correct before production: [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md) (French).
+The operations manual of the three fix pack workflows as built in AWX — WAS and its SDK, the come back, IHS with the plugin and their SDK — their forms, a campaign, the checks, what to do on failure and the points to correct before production: [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md) (French).
 
 ### JVM batches
 
@@ -3692,7 +3692,7 @@ Trois chemins, dans cet ordre, chacun avec son arrêt et sa relance. Chacun appl
 
 Les trois demandent **Environment** et **Server** (`ci/awx/surveys/fixpack-target.json`) ; [`ci/awx/apply-fixpack.sh`](ci/awx/apply-fixpack.sh) les déclare. Quand un fix pack échoue, ce à quoi il s'appliquait reste arrêté : démarrer des binaires qu'une mise à jour ratée a laissés à moitié écrits n'est pas une décision qu'un playbook prend.
 
-Le manuel d'exploitation des trois workflows de fix pack tels qu'ils sont construits dans l'AWX de fabrication — WAS et son SDK, le retour arrière, IHS avec le plugin et leur SDK — leurs formulaires, une campagne, les contrôles, la conduite en cas d'échec et les points à corriger avant la production : [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md).
+Le manuel d'exploitation des trois workflows de fix pack tels qu'ils sont construits dans AWX — WAS et son SDK, le retour arrière, IHS avec le plugin et leur SDK — leurs formulaires, une campagne, les contrôles, la conduite en cas d'échec et les points à corriger avant la production : [`docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md`](docs/MANUEL-EXPLOITATION-WORKFLOWS-FIXPACK.md).
 
 ### Les lots de JVM
 
