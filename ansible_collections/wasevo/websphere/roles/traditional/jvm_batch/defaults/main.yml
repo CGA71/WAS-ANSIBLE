@@ -51,7 +51,8 @@ jvm_node: ALL
 # itself, batch by batch). Asked by the start form ("Start the node's JVMs
 # with the node agent", ci/awx/surveys/jvm-nodeagent-start.json); ignored for
 # any other batch and by the stop. WAS's own monitoring policy
-# (nodeRestartState) is not touched: it would start every JVM at once.
+# (nodeRestartState) is not touched: it would start every JVM at once. It is
+# read: a JVM whose value is STOPPED is not started, here or by any batch.
 jvm_nodeagent_start_servers: false
 
 # Purge the shared class cache before the start - asked by the start form and

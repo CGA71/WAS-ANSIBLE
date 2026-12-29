@@ -8,6 +8,8 @@
 #      on the node agent asked for (jvm_node, ALL for every node); ALL is the
 #      whole node: its node agent - first, on a start and on a stop - and every
 #      application server;
+#      on a start, a JVM whose monitoring policy has the node restart state
+#      STOPPED is left out, and named;
 #   3. stop them all at once - the stop command, then a kill for any JVM
 #      still alive after jvm_stop_timeout - or start them all at once;
 #   4. refuse to call it done while a JVM of the batch is in the wrong state;
@@ -87,7 +89,8 @@
                         else ((fit | first).name | string if fit else 'ABOVE') -%}
       {%-   set _ = out.append({'profile': f[0], 'cell': f[1], 'node': f[2], 'server': f[3],
                                 'xmx': f[4] | int, 'state': f[5], 'pid': f[6] | default(''),
-                                'type': type, 'batch': batch}) -%}
+                                'type': type, 'batch': batch,
+                                'restart_state': f[8] | default('') | upper}) -%}
       {%- endfor -%}{{ out }}
 
 # What runs on the machine, every profile read - before any filter by node:
@@ -161,6 +164,21 @@
          | rejectattr('server', 'in', jvm_batch_exclude) | list
          if (_jvm_batch | string | upper) == 'ALL' else [] }}
 
+# A start leaves alone the JVMs WAS itself is told to keep down: monitoring
+# policy, node restart state STOPPED (server.xml). RUNNING, PREVIOUS or no
+# value declared: started. Application servers only; a stop ignores it.
+- name: JVM batch - the JVMs a start leaves alone, node restart state STOPPED
+  ansible.builtin.set_fact:
+    _jvm_held: >-
+      {{ _jvm_all | selectattr('type', 'equalto', 'APPLICATION_SERVER')
+         | selectattr('restart_state', 'equalto', 'STOPPED') | list
+         if jvm_batch_action == 'start' else [] }}
+
+- name: JVM batch - the JVMs of this batch, without those left alone
+  ansible.builtin.set_fact:
+    _jvm_selected: "{{ _jvm_selected | reject('in', _jvm_held) | list }}"
+    _jvm_held_here: "{{ _jvm_selected | select('in', _jvm_held) | list }}"
+
 - name: JVM batch - the node, by batch
   ansible.builtin.debug:
     msg: >-
@@ -193,7 +211,9 @@
          and (_jvm_batch | string | upper) == 'NODEAGENT' }}
     _jvm_followers: >-
       {{ _jvm_all | selectattr('type', 'equalto', 'APPLICATION_SERVER')
-         | rejectattr('server', 'in', jvm_batch_exclude) | list }}
+         | rejectattr('server', 'in', jvm_batch_exclude) | reject('in', _jvm_held) | list }}
+    _jvm_followers_held: >-
+      {{ _jvm_held | rejectattr('server', 'in', jvm_batch_exclude) | list }}
 
 - name: JVM batch - plan
   ansible.builtin.debug:
@@ -205,9 +225,13 @@
                       if _jvm_agents | length > 0 else '-' }}"
       - "JVMs    : {{ _jvm_selected | map(attribute='server') | join(', ') or 'none on this node' }}"
       - "already : {{ _jvm_selected | selectattr('state', 'equalto', _done_state) | map(attribute='server') | join(', ') or '-' }}"
+      - "left    : {{ (_held | map(attribute='server') | join(', ')
+                       ~ ' - not started, node restart state STOPPED (monitoring policy)')
+                      if _held | length > 0 else '-' }}"
       - "then    : {{ ('JVMs of the node, batch by batch: ' ~ (_jvm_followers | map(attribute='server') | join(', ') or 'none'))
                       if _jvm_with_servers | bool else '-' }}"
   vars:
+    _held: "{{ _jvm_followers_held if _jvm_with_servers | bool else _jvm_held_here }}"
     _done_state: "{{ 'stopped' if jvm_batch_action == 'stop' else 'running' }}"
 
 # The node agent or the deployment manager, asked by name and not found:

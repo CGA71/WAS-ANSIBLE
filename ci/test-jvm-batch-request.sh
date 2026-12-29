@@ -111,4 +111,52 @@ value '{"jvm_batch": ["DMGR"]}'         DMGR
 value '{"jvm_batch": 1024}'             1024
 value '{"jvm_batch": ["512", "1024"]}'  512,1024
 
+# The node restart state (monitoring policy): a start leaves out the JVMs set
+# to STOPPED, a stop does not. The role's own tasks, from the placing of the
+# JVMs to the plan, on a node read beforehand - nothing is stopped or started.
+python3 - "$(pwd)/ansible_collections/wasevo/websphere/roles/traditional/jvm_batch" "$T/state.yml" <<'EOF'
+import sys, yaml
+role, out = sys.argv[1:3]
+tasks = yaml.safe_load(open(role + "/tasks/main.yml", encoding="utf-8"))
+names = [t["name"] for t in tasks]
+first = names.index("JVM batch - place each JVM in its batch")
+last = names.index("JVM batch - plan")
+node = "/p/N1|C|N1|%s|%s|stopped||%s|%s"
+lines = [node % ("nodeagent", 0, "NODE_AGENT", ""),
+         node % ("A_STOPPED", 512, "APPLICATION_SERVER", "STOPPED"),
+         node % ("A_RUNNING", 512, "APPLICATION_SERVER", "RUNNING"),
+         node % ("A_PREVIOUS", 1024, "APPLICATION_SERVER", "PREVIOUS"),
+         node % ("A_UNSET", 512, "APPLICATION_SERVER", "")]
+yaml.safe_dump([{
+    "name": "restart state", "hosts": "localhost", "connection": "local", "gather_facts": False,
+    "vars_files": [role + "/defaults/main.yml", role + "/vars/main.yml"],
+    "vars": {"_jvm_discover": {"stdout_lines": lines}},
+    "tasks": tasks[first:last + 1] + [{"name": "RESULT", "ansible.builtin.debug": {"msg":
+        "{{ (_jvm_followers if _jvm_with_servers | bool else _jvm_selected)"
+        " | map(attribute='server') | sort | join(' ') }}"}}],
+}], open(out, "w", encoding="utf-8"), sort_keys=False)
+EOF
+
+# state <extra vars JSON> <expected JVMs, sorted>
+state() {
+    got="$(ANSIBLE_LOAD_CALLBACK_PLUGINS=1 ANSIBLE_STDOUT_CALLBACK=json \
+        ansible-playbook -i localhost, "$T/state.yml" -e "$1" 2>/dev/null \
+        | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+print([t for t in d["plays"][0]["tasks"] if t["task"]["name"] == "RESULT"][0]["hosts"]["localhost"]["msg"])' \
+        || echo "<no run>")"
+    if [ "$got" = "$2" ]; then
+        echo "ok    restart state $1 -> $got"
+    else
+        echo "FAIL  restart state $1 -> $got (expected $2)"
+        fail=1
+    fi
+}
+
+state '{"jvm_batch_action": "start", "jvm_batch": "512"}' "A_RUNNING A_UNSET"
+state '{"jvm_batch_action": "start", "jvm_batch": "ALL"}' "A_PREVIOUS A_RUNNING A_UNSET"
+state '{"jvm_batch_action": "start", "jvm_batch": "NODEAGENT"}' "nodeagent"
+state '{"jvm_batch_action": "start", "jvm_batch": "NODEAGENT", "jvm_nodeagent_start_servers": true}' "A_PREVIOUS A_RUNNING A_UNSET"
+state '{"jvm_batch_action": "stop", "jvm_batch": "512"}'  "A_RUNNING A_STOPPED A_UNSET"
+
 exit $fail

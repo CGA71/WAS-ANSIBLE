@@ -6,8 +6,10 @@
 #
 #   jvm_batch.sh discover
 #       one line per process of every profile under $WAS_PROFILES_DIR:
-#       profile|cell|node|server|xmx_mb|state|pid|type
+#       profile|cell|node|server|xmx_mb|state|pid|type|node_restart_state
 #       type: APPLICATION_SERVER, NODE_AGENT, DEPLOYMENT_MANAGER (xmx 0)
+#       node_restart_state: an application server's monitoring policy -
+#       STOPPED, RUNNING, PREVIOUS; empty when server.xml declares none
 #   jvm_batch.sh stop  <profile>:<server> ...
 #       the stop command of each, all at once - stopServer.sh <server>,
 #       stopNode.sh for nodeagent, stopManager.sh for dmgr, the names WAS
@@ -156,6 +158,12 @@ xmx_of() {
     echo "${m:-${JVM_XMX_UNSET_MB:-256}}"
 }
 
+# The node restart state of a server's monitoring policy, as server.xml has it:
+# STOPPED, RUNNING or PREVIOUS - nothing when it is not declared.
+restart_state_of() {
+    sed -n 's/.*<monitoringPolicy[^>]*[ 	]nodeRestartState="\([^"]*\)".*/\1/p' "$1" | head -1
+}
+
 # The running WAS processes, as ps shows them: every one is a java whose
 # arguments end with  com.ibm.ws.runtime.WsServer <profile>/config <cell>
 # <node> <server>.  One line each:  pid profile_config cell node server
@@ -214,15 +222,16 @@ discover() {
                 APPLICATION_SERVER|NODE_AGENT|DEPLOYMENT_MANAGER) ;;
                 *) continue ;;
             esac
-            xmx=0
+            xmx=0; nrs=""
             if [ "$typ" = APPLICATION_SERVER ]; then
                 sx="$prof/config/cells/$cell/nodes/$node/servers/$srv/server.xml"
                 [ -f "$sx" ] || continue
                 xmx=$(xmx_of "$sx")
+                nrs=$(restart_state_of "$sx")
             fi
             pid=$(pid_of "$prof" "$srv")
             state=stopped; [ -n "$pid" ] && state=running
-            echo "$prof|$cell|$node|$srv|$xmx|$state|$pid|$typ"
+            echo "$prof|$cell|$node|$srv|$xmx|$state|$pid|$typ|$nrs"
         done
     done
     [ "$found" = yes ] || echo "skip: no profile in $WAS_HOME/properties/profileRegistry.xml nor under $WAS_PROFILES_DIR"

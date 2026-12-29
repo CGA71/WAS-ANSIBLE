@@ -38,7 +38,9 @@ EOF
 for s in APP512 APP1024 APPXMX APPHANG; do mkdir -p "$C/servers/$s" "$P/logs/$s"; done
 mkdir -p "$P/logs/nodeagent"
 echo '<jvmEntries xmi:id="J" initialHeapSize="256" maximumHeapSize="512" genericJvmArguments="">' > "$C/servers/APP512/server.xml"
+echo '<monitoringPolicy xmi:id="M" maximumStartupAttempts="3" autoRestart="true" nodeRestartState="STOPPED"/>' >> "$C/servers/APP512/server.xml"
 echo '<jvmEntries xmi:id="J" maximumHeapSize="1024">' > "$C/servers/APP1024/server.xml"
+echo '<monitoringPolicy xmi:id="M" nodeRestartState="RUNNING" autoRestart="true"/>' >> "$C/servers/APP1024/server.xml"
 echo '<jvmEntries xmi:id="J" maximumHeapSize="512" genericJvmArguments="-Xms1g -Xmx2g -Dx=y">' > "$C/servers/APPXMX/server.xml"
 echo '<jvmEntries xmi:id="J">' > "$C/servers/APPHANG/server.xml"
 
@@ -101,6 +103,10 @@ echo "$out" | grep -qx 'APP1024|1024|stopped|APPLICATION_SERVER' || fail "APP102
 echo "$out" | grep -qx 'APPXMX|2048|stopped|APPLICATION_SERVER'  || fail "-Xmx2g in the generic arguments is not 2048 MB"
 echo "$out" | grep -qx 'APPHANG|256|running|APPLICATION_SERVER'  || fail "an unset maximum heap is not counted at 256 MB"
 echo "$out" | grep -qx 'nodeagent|0|running|NODE_AGENT'          || fail "the node agent was not read as a node agent"
+out=$(sh "$J" discover | cut -d'|' -f4,9 | sort)
+echo "$out" | grep -qx 'APP512|STOPPED'  || fail "the node restart state STOPPED of APP512 was not read"
+echo "$out" | grep -qx 'APP1024|RUNNING' || fail "the node restart state RUNNING of APP1024 was not read"
+echo "$out" | grep -qx 'APPXMX|'         || fail "a server with no node restart state is not reported without one"
 
 echo "== stop"
 out=$(sh "$J" stop "$P:APP512" "$P:APPHANG" "$P:APP1024")
