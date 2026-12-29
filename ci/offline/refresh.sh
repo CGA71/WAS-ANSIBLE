@@ -7,7 +7,8 @@
 #
 # Reads the versions from requirements.txt, collections.txt and node.txt,
 # resolves the wheels for CPython 3.11 on Linux x86_64 (the python:3.11-slim
-# the jobs run in, whatever the workstation is), replaces wheels/,
+# the jobs run in, whatever the workstation is), replaces
+# wheels.tar.gz (one archive: a GitLab push rule may refuse *.whl files),
 # collections/ and node/, verifies Node against nodejs.org's SHASUMS256.txt
 # and writes SHA256SUMS. Needs python3 (with pip), curl, and uv (installed
 # with pip if absent): pip evaluates markers such as platform_system for the
@@ -33,8 +34,21 @@ python3 -m pip download --quiet --dest wheels.new --only-binary=:all: --no-deps 
     --python-version 3.11 --implementation cp --abi cp311 --abi abi3 --abi none \
     -r wheels.new/lock.txt
 rm wheels.new/lock.txt
-rm -rf wheels && mv wheels.new wheels
-ls wheels | wc -l
+# One archive, the same bytes for the same wheels: sorted, no date, no owner.
+python3 - wheels.new wheels.tar.gz <<'PY'
+import gzip, os, sys, tarfile
+src, out = sys.argv[1:3]
+names = sorted(os.listdir(src))
+with open(out, "wb") as raw, gzip.GzipFile("", "wb", 9, raw, mtime=0) as gz, \
+        tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as t:
+    for name in names:
+        info = tarfile.TarInfo(name)
+        info.size = os.path.getsize(os.path.join(src, name))
+        with open(os.path.join(src, name), "rb") as f:
+            t.addfile(info, f)
+print(len(names))
+PY
+rm -rf wheels.new
 
 say "collections (collections.txt)"
 rm -rf collections.new && mkdir collections.new
@@ -59,7 +73,7 @@ rm node.new/SHASUMS256.txt
 rm -rf node && mv node.new node
 
 say "SHA256SUMS"
-find wheels collections node -type f | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
+find wheels.tar.gz collections node -type f | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
 wc -l < SHA256SUMS
 echo
-echo "Done. Check 'git status ci/offline', then commit wheels/, collections/, node/ and SHA256SUMS together."
+echo "Done. Check 'git status ci/offline', then commit wheels.tar.gz, collections/, node/ and SHA256SUMS together."

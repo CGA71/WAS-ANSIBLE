@@ -7,7 +7,7 @@
 ```
 requirements.txt      ansible-core, ansible-lint, yamllint, PyYAML, dulwich, merge3 - pinned
 requirements-git.txt  dulwich, merge3 - the git checks only
-wheels/               those packages and their dependencies, CPython 3.11, Linux x86_64
+wheels.tar.gz         those packages and their dependencies, the wheels of CPython 3.11, Linux x86_64
 collections.txt       the collections and their versions
 collections/          their Galaxy tarballs (community.general's dependency included)
 node.txt              the Node version
@@ -17,15 +17,17 @@ install.sh            in the job: full (the checks) or git (the git checks)
 refresh.sh            on a workstation WITH internet: download again, rewrite SHA256SUMS
 ```
 
+**No `.whl` file in the repository / Aucun fichier `.whl` dans le dépôt** — a GitLab push rule may refuse that extension. The Python packages are in one archive, `wheels.tar.gz`; the job unpacks it in a temporary directory outside the checkout, installs from it, and removes it. / Une règle de push GitLab peut refuser cette extension. Les paquets Python sont dans une seule archive, `wheels.tar.gz` ; le job la déballe dans un répertoire temporaire hors du dépôt, installe depuis elle, puis le supprime.
+
 ## Change a version / Changer une version
 
 1. Edit `requirements.txt`, `collections.txt` or `node.txt` (and `requirements-git.txt` for dulwich or merge3).
 2. On a workstation that has internet access: `bash ci/offline/refresh.sh`.
-3. `git status ci/offline`, then commit `wheels/`, `collections/`, `node/`, `SHA256SUMS` and the lists together. A job whose files do not match `SHA256SUMS` stops before installing anything.
+3. `git status ci/offline`, then commit `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` and the lists together. A job whose files do not match `SHA256SUMS` stops before installing anything.
 
 1. Modifier `requirements.txt`, `collections.txt` ou `node.txt` (et `requirements-git.txt` pour dulwich ou merge3).
 2. Sur un poste qui a accès à internet : `bash ci/offline/refresh.sh`.
-3. `git status ci/offline`, puis commiter ensemble `wheels/`, `collections/`, `node/`, `SHA256SUMS` et les listes. Un job dont les fichiers ne correspondent pas à `SHA256SUMS` s'arrête avant d'installer quoi que ce soit.
+3. `git status ci/offline`, puis commiter ensemble `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` et les listes. Un job dont les fichiers ne correspondent pas à `SHA256SUMS` s'arrête avant d'installer quoi que ce soit.
 
 Changing `CI_BASE_IMAGE` to another Python than 3.11 means new wheels: set `--python-version` and `--abi` in `refresh.sh` to match. / Changer `CI_BASE_IMAGE` pour un autre Python que 3.11 impose de nouvelles wheels : aligner `--python-version` et `--abi` dans `refresh.sh`.
 

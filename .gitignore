@@ -37,3 +37,7 @@ rendered/
 
 # Personal Claude Code permissions, not shared
 .claude/settings.local.json
+
+# Python wheels: refused by a GitLab push rule. ci/offline carries them in
+# wheels.tar.gz (ci/offline/refresh.sh).
+*.whl

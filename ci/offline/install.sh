@@ -1,6 +1,8 @@
 #!/bin/sh
 # The CI toolchain, installed in the job's container from this directory only.
-# No network: pip reads wheels/ (--no-index), ansible-galaxy reads the
+# No network: pip reads the wheels of wheels.tar.gz, unpacked in a temporary
+# directory (--no-index) - one archive, because a GitLab push rule may refuse
+# files named *.whl - ansible-galaxy reads the
 # tarballs of collections/ (--offline), Node is unpacked from node/.
 #
 #   sh ci/offline/install.sh full   ansible-core, ansible-lint, yamllint,
@@ -23,15 +25,24 @@ echo "== offline toolchain ($what), from $HERE"
     || { echo "FAIL: ci/offline does not match SHA256SUMS - run ci/offline/refresh.sh, commit both"; exit 1; }
 echo "   ok    $(wc -l < "$HERE/SHA256SUMS") files match SHA256SUMS"
 
+# --- the wheels, unpacked outside the checkout -----------------------------
+WHEELS="$(mktemp -d)"
+trap 'rm -rf "$WHEELS"' EXIT
+python3 - "$HERE/wheels.tar.gz" "$WHEELS" <<'PY'
+import sys, tarfile
+with tarfile.open(sys.argv[1], "r:gz") as t:
+    t.extractall(sys.argv[2], filter="data")
+PY
+
 export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
 
 case "$what" in
     git)
-        python3 -m pip install --quiet --no-index --find-links "$HERE/wheels" -r "$HERE/requirements-git.txt"
+        python3 -m pip install --quiet --no-index --find-links "$WHEELS" -r "$HERE/requirements-git.txt"
         echo "   ok    dulwich and merge3"
         ;;
     full)
-        python3 -m pip install --quiet --no-index --find-links "$HERE/wheels" -r "$HERE/requirements.txt"
+        python3 -m pip install --quiet --no-index --find-links "$WHEELS" -r "$HERE/requirements.txt"
         echo "   ok    $(ansible --version | head -1), $(ansible-lint --version 2>/dev/null | head -1), $(yamllint --version)"
 
         # Outside the checkout: ANSIBLE_COLLECTIONS_PATH names
