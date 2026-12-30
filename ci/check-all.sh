@@ -101,6 +101,7 @@ was              | traditional_certificates.yml          | -e was_environment=SY
 was              | traditional_certificate_renewal.yml   | -e was_environment=SYNTAX
 aix              | traditional_cacerts_update.yml        | -e target_env_group=SYNTAX
 aix              | traditional_inventory_discovery.yml   | -e was_environment=SYNTAX -e discover_servers=SYNTAX
+aix              | traditional_server_report.yml         |
 aix              | binaries_mount.yml                    |
 aix              | binaries_unmount.yml                  |
 aix              | binaries_mount_check.yml              |
@@ -244,8 +245,10 @@ step_pilot_render() {
 
 step_stub_unit() {
     # The driver, the handlers and the fake cell; the incident audit and the
-    # AWX transfer script against fakes. No server.
-    bash ci/run-stub-tests.sh && python3 ci/test-incident-audit.py && python3 ci/test-awx-transfer.py
+    # AWX transfer script against fakes; the server report on fake trees. No
+    # server.
+    bash ci/run-stub-tests.sh && python3 ci/test-incident-audit.py && python3 ci/test-awx-transfer.py \
+        && python3 ci/test-server-report.py
 }
 
 step_portal_unit() {

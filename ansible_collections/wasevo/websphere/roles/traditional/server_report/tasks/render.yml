@@ -1,0 +1,60 @@
+---
+# On the controller: the page, by files/render.py, and the mail.
+- name: A working directory
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: server-report-
+  register: _server_report_work
+  changed_when: false
+  check_mode: false
+
+- name: What the servers said
+  ansible.builtin.copy:
+    dest: "{{ _server_report_work.path }}/input.json"
+    mode: "0600"
+    content: >-
+      {%- set tabs = [] -%}
+      {%- for tab in _server_report_tabs -%}
+      {%-   set servers = [] -%}
+      {%-   for machine, entry in tab.machines.items() -%}
+      {%-     set read = hostvars[entry].server_report_read | default({'msg': 'not read'}) -%}
+      {%-     set _ = servers.append({'name': machine, 'unreachable': read.unreachable | default(false),
+                                     'error': '' if read.rows is defined else read.msg | default('failed') | string,
+                                     'rows': read.rows | default([]),
+                                     'warnings': read.warnings_read | default([])}) -%}
+      {%-   endfor -%}
+      {%-   set _ = tabs.append({'name': tab.name, 'groups': tab.groups, 'servers': servers}) -%}
+      {%- endfor -%}
+      {{ {'generated': now().strftime('%Y-%m-%d %H:%M'), 'environments': tabs} | to_json }}
+  changed_when: false
+  check_mode: false
+
+- name: Make the page
+  ansible.builtin.script:
+    cmd: "render.py {{ _server_report_work.path }}/input.json {{ _server_report_work.path }}/{{ server_report_file }}"
+    executable: "{{ ansible_playbook_python }}"
+  register: _server_report_page
+  changed_when: false
+  check_mode: false
+
+- name: Summary
+  ansible.builtin.debug:
+    msg: "{{ _server_report_page.stdout_lines }}"
+
+- name: Send it
+  community.general.mail:
+    host: "{{ server_report_smtp_host | default('localhost', true) }}"
+    port: "{{ server_report_smtp_port }}"
+    secure: "{{ server_report_smtp_secure }}"
+    username: "{{ server_report_smtp_user | default(omit, true) }}"
+    password: "{{ server_report_smtp_password | default(omit, true) }}"
+    from: "{{ server_report_mail_from }}"
+    to: "{{ server_report_mail_to.split(',') | map('trim') | list }}"
+    subject: "[WAS] Rapport des serveurs"
+    body: "Le rapport des serveurs WebSphere est en pièce jointe : l'ouvrir dans un navigateur."
+    charset: utf-8
+    attach:
+      - "{{ _server_report_work.path }}/{{ server_report_file }}"
+  when:
+    - server_report_mail_to | default('', true) | trim | length > 0
+    - not ansible_check_mode

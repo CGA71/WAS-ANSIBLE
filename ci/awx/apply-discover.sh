@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Declare, in AWX, the inventory discovery job:
+# Declare, in AWX, the two jobs that read the servers and change nothing:
 #
 #   inventory  WAS AIX              inventories/aix/hosts.yml, made by
 #                                   apply-cell-workflow.sh (run first): its
@@ -10,6 +10,11 @@
 #              discover-hosts.sh on each server of the form's list, one
 #              hosts.yml built on the controller, copied to the report host
 #              (surveys/inventory-discovery.json)
+#   template   WAS AIX - Server report
+#              traditional_server_report.yml - role server_report: products,
+#              versions, processes, start and stop times and javacores of
+#              every server, one HTML page with a tab per environment,
+#              copied to the report host (surveys/server-report.json)
 #
 #   bash ci/awx/apply-discover.sh
 #
@@ -29,6 +34,7 @@ INVENTORY="${AWX_CELL_INVENTORY:-WAS AIX}"
 INVENTORY_FILE="inventories/aix/hosts.yml"
 EE_TEMPLATE="${AWX_EE_TEMPLATE:-WAS AIX - 2. Fix packs: Installation Manager}"
 DISCOVER_JT="WAS AIX - Inventory discovery"
+REPORT_JT="WAS AIX - Server report"
 COL=ansible_collections/wasevo/websphere/playbooks
 
 say() { printf '\n== %s\n' "$*"; }
@@ -127,17 +133,18 @@ d = json.load(sys.stdin)
 print("   ok    project %s: %s, branch %s, commit %s" % (d["name"], d.get("scm_url",""),
       d.get("scm_branch") or "(default)", (d.get("scm_revision") or "?")[:12]))'
 
-# The playbook must be in what AWX just pulled: say so plainly when it is not,
-# instead of the API's bare "Playbook not found for project".
-if ! api GET "/projects/$PROJECT_ID/playbooks/" \
-     | py 'import sys,json; sys.exit(0 if sys.argv[1] in json.load(sys.stdin) else 1)' \
-          "$COL/traditional_inventory_discovery.yml"; then
-    die "$COL/traditional_inventory_discovery.yml is not in the repository and branch shown above.
-         Commit and push it there - with the role roles/traditional/inventory_discovery,
-         inventories/aix/hosts.yml and inventories/aix/group_vars/discover_report.yml -
-         then run this script again."
-fi
-ok "playbook $COL/traditional_inventory_discovery.yml present in the project"
+# The playbooks must be in what AWX just pulled: say so plainly when one is
+# not, instead of the API's bare "Playbook not found for project".
+for name in inventory_discovery server_report; do
+    if ! api GET "/projects/$PROJECT_ID/playbooks/" \
+         | py 'import sys,json; sys.exit(0 if sys.argv[1] in json.load(sys.stdin) else 1)' \
+              "$COL/traditional_$name.yml"; then
+        die "$COL/traditional_$name.yml is not in the repository and branch shown above.
+         Commit and push it there - with the role roles/traditional/$name and
+         inventories/aix - then run this script again."
+    fi
+    ok "playbook $COL/traditional_$name.yml present in the project"
+done
 
 # ---------------------------------------------------------------------------
 say "Inventory"
@@ -149,27 +156,33 @@ INV_ID="$(id_of inventories "$INVENTORY")"
 ok "inventory $INVENTORY (id $INV_ID), from $INVENTORY_FILE"
 
 # ---------------------------------------------------------------------------
-say "Job template"
+say "Job templates"
 # ---------------------------------------------------------------------------
-py 'import json,sys
-name, playbook, inv, proj, ee = sys.argv[1:6]
+# name, playbook, form, description
+make_jt() {
+    py 'import json,sys
+name, playbook, inv, proj, ee, description = sys.argv[1:7]
 b = {"name": name, "job_type": "run", "inventory": int(inv), "project": int(proj),
      "playbook": playbook, "become_enabled": True, "verbosity": 1, "timeout": 3600,
      "ask_job_type_on_launch": True, "ask_variables_on_launch": True,
      "ask_limit_on_launch": True, "ask_credential_on_launch": True,
-     "description": "IHS instances, profiles, cell, clusters and members read on a list of servers: one hosts.yml, delivered to the report host."}
+     "description": description}
 if ee:
     b["execution_environment"] = int(ee)
-print(json.dumps(b))' "$DISCOVER_JT" "$COL/traditional_inventory_discovery.yml" "$INV_ID" "$PROJECT_ID" "$EE_ID" > "$BODY"
-JT_ID="$(upsert job_templates "$DISCOVER_JT")"
-note "$DISCOVER_JT: credentials asked at launch - Machine (servers and report host)"
-
-api POST "/job_templates/$JT_ID/survey_spec/" --data-binary "@$HERE/surveys/inventory-discovery.json" >/dev/null \
-    || die "could not post the form to $DISCOVER_JT"
-api PATCH "/job_templates/$JT_ID/" -d '{"survey_enabled": true}' >/dev/null \
-    || die "could not enable the form on $DISCOVER_JT"
-ok "$DISCOVER_JT: form inventory-discovery.json"
+print(json.dumps(b))' "$1" "$COL/$2" "$INV_ID" "$PROJECT_ID" "$EE_ID" "$4" > "$BODY"
+    JT_ID="$(upsert job_templates "$1")"
+    note "$1: credentials asked at launch - Machine (servers and report host)"
+    api POST "/job_templates/$JT_ID/survey_spec/" --data-binary "@$HERE/surveys/$3" >/dev/null \
+        || die "could not post the form to $1"
+    api PATCH "/job_templates/$JT_ID/" -d '{"survey_enabled": true}' >/dev/null \
+        || die "could not enable the form on $1"
+    ok "$1: form $3"
+    printf '   Launch it in AWX:\n     %s\n' \
+        "$(printf '%s' "$API" | sed 's#/api/v2##')/#/templates/job_template/$JT_ID/details"
+}
+make_jt "$DISCOVER_JT" traditional_inventory_discovery.yml inventory-discovery.json \
+    "IHS instances, profiles, cell, clusters and members read on a list of servers: one hosts.yml, delivered to the report host."
+make_jt "$REPORT_JT" traditional_server_report.yml server-report.json \
+    "Products, versions, processes, start and stop times and javacores of every server: one HTML page, a tab per environment, delivered to the report host."
 
 say "Done"
-printf '   Launch it in AWX:\n     %s\n' \
-    "$(printf '%s' "$API" | sed 's#/api/v2##')/#/templates/job_template/$JT_ID/details"

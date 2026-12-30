@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: traditional_server_report
+  author: neo
+  description: "One HTML page, a tab per environment: products, versions, processes, start and stop times and javacores of every server of the inventory."
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+dependencies: []

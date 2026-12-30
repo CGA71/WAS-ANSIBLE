@@ -1925,6 +1925,34 @@ The `jvm-batch` step of the CI job `checks` runs it against two fake servers ([`
 
 The full solution, the ServiceNow API, the AWX wiring, the tests and the **prerequisites** are in [`docs/snow-change.md`](docs/snow-change.md). A shorter summary, in French, with the wiring drawn and the prerequisites as a checklist: [`docs/snow-change-synthese.md`](docs/snow-change-synthese.md).
 
+## 30. Server report: one HTML page, a tab per environment
+
+On demand, what every server of the inventory carries and runs, as one HTML page: job *WAS AIX - Server report* ([`traditional_server_report.yml`](ansible_collections/wasevo/websphere/playbooks/traditional_server_report.yml), role [`server_report`](ansible_collections/wasevo/websphere/roles/traditional/server_report/defaults/main.yml), module [`was_server_info`](ansible_collections/wasevo/websphere/plugins/modules/was_server_info.py), form [`server-report.json`](ci/awx/surveys/server-report.json), declared by [`ci/awx/apply-discover.sh`](ci/awx/apply-discover.sh) or `apply-all.sh discover`). Read-only: no wsadmin, no WebSphere account, nothing started or stopped.
+
+```sh
+ansible-playbook -i inventories/aix ansible_collections/wasevo/websphere/playbooks/traditional_server_report.yml
+```
+
+| Column | Content | Read from |
+|---|---|---|
+| Server | the machine, once, whatever its number of inventory entries | the inventory |
+| Component | `WAS`, `IHS`, `PLG`, `SDK`, with its directory | the inventory's paths (`was_home`, `ihs_home`, `plugin_home`), the installations beside or under them |
+| Version | the product's | `properties/version/*.product`, else `versionInfo.sh`; `java -version` for the SDK |
+| Process | `dmgr`, `nodeagent`, each application server, `ihs`: running or stopped | `serverindex.xml` of each profile, `ps` |
+| Start | of the running process; else its last start | `ps`; else `WSVR0001I` in `SystemOut.log`, or Apache's error log |
+| Stop | the last one known | the last line the process logged before it stopped - so a killed JVM has one too; Apache's error log |
+| Javacore | yes or no, how many, the last one's date | the profile, the log directories, `IBM_JAVACOREDIR`; each javacore goes to the server it names |
+
+**The tabs** are the inventory's, in [`47_server_report.yml`](inventories/aix/group_vars/all/47_server_report.yml): a title and the inventory groups it shows. A group that does not exist yet, or has no host, leaves its tab empty; add the servers to `hosts.yml` and the next run fills it.
+
+**The filters**: the ▼ of each column takes a condition (contains, does not contain, equals, starts with, is empty; before, after, between for the dates; lower than, at least for the versions) and a list of values to tick. They add up, each tab keeps its own, and a click on a title sorts.
+
+**Where the page goes**: `rapport-serveurs.html`, on the hosts of the group `discover_report`, in the directory of the discovery job (`discover_report_dir`) or the one the form names, replaced at each run; and by mail as an attachment when the form has recipients. The page needs no network and opens in any browser.
+
+A server that does not answer is a line of its tab, and does not fail the job. A time that no log holds any more is shown as `–`. The times are each server's own. An SDK, a plugin have no process, hence no times. Not covered: a process in HPEL mode without its text log has no stop time.
+
+Tested by [`ci/test-server-report.py`](ci/test-server-report.py) (step `stub-unit`) on fake installations and processes. **To validate on a real AIX server**: the first run.
+
 ---
 
 <a name="français"></a>
@@ -3873,3 +3901,31 @@ L'étape `jvm-batch` du job CI `checks` l'exécute contre deux faux serveurs ([`
 `ci/awx/apply-change.sh` ajouterait les nœuds de début et de clôture à chaque workflow, si bien qu'un nouveau workflow est couvert sans toucher à son propre script.
 
 La solution complète, l'API ServiceNow, le branchement dans AWX, les tests et les **prérequis** sont dans [`docs/snow-change.md`](docs/snow-change.md). Une synthèse plus courte, avec le schéma du branchement et les prérequis en liste à cocher : [`docs/snow-change-synthese.md`](docs/snow-change-synthese.md).
+
+## 30. Rapport des serveurs : une page HTML, un onglet par environnement
+
+À la demande, ce que porte et exécute chaque serveur de l'inventaire, dans une seule page HTML : job *WAS AIX - Server report* ([`traditional_server_report.yml`](ansible_collections/wasevo/websphere/playbooks/traditional_server_report.yml), rôle [`server_report`](ansible_collections/wasevo/websphere/roles/traditional/server_report/defaults/main.yml), module [`was_server_info`](ansible_collections/wasevo/websphere/plugins/modules/was_server_info.py), formulaire [`server-report.json`](ci/awx/surveys/server-report.json), déclaré par [`ci/awx/apply-discover.sh`](ci/awx/apply-discover.sh) ou `apply-all.sh discover`). Lecture seule : ni wsadmin, ni compte WebSphere, rien n'est démarré ni arrêté.
+
+```sh
+ansible-playbook -i inventories/aix ansible_collections/wasevo/websphere/playbooks/traditional_server_report.yml
+```
+
+| Colonne | Contenu | Lu dans |
+|---|---|---|
+| Serveur | la machine, une fois, quel que soit son nombre d'entrées dans l'inventaire | l'inventaire |
+| Composant | `WAS`, `IHS`, `PLG`, `SDK`, avec son répertoire | les chemins de l'inventaire (`was_home`, `ihs_home`, `plugin_home`), les installations à côté ou en dessous |
+| Version | celle du produit | `properties/version/*.product`, sinon `versionInfo.sh` ; `java -version` pour le SDK |
+| Processus | `dmgr`, `nodeagent`, chaque serveur d'application, `ihs` : en marche ou arrêté | `serverindex.xml` de chaque profil, `ps` |
+| Démarrage | celui du processus en marche ; sinon son dernier démarrage | `ps` ; sinon `WSVR0001I` dans `SystemOut.log`, ou l'error log d'Apache |
+| Arrêt | le dernier connu | la dernière ligne écrite par le processus avant de s'arrêter - une JVM tuée en a donc un aussi ; l'error log d'Apache |
+| Javacore | oui ou non, combien, la date du dernier | le profil, les répertoires de logs, `IBM_JAVACOREDIR` ; chaque javacore est rendu au serveur qu'il nomme |
+
+**Les onglets** sont ceux de l'inventaire, dans [`47_server_report.yml`](inventories/aix/group_vars/all/47_server_report.yml) : un titre et les groupes d'inventaire qu'il montre. Un groupe qui n'existe pas encore, ou sans serveur, laisse son onglet vide ; ajoutez les serveurs à `hosts.yml` et l'exécution suivante le remplit.
+
+**Les filtres** : le ▼ de chaque colonne prend une condition (contient, ne contient pas, est égal à, commence par, est vide ; avant, après, entre pour les dates ; inférieure à, supérieure ou égale à pour les versions) et une liste de valeurs à cocher. Ils se cumulent, chaque onglet garde les siens, et un clic sur un titre trie.
+
+**Où va la page** : `rapport-serveurs.html`, sur les hôtes du groupe `discover_report`, dans le répertoire du job de découverte (`discover_report_dir`) ou celui que nomme le formulaire, remplacée à chaque exécution ; et par mail en pièce jointe quand le formulaire a des destinataires. La page n'a besoin d'aucun réseau et s'ouvre dans n'importe quel navigateur.
+
+Un serveur qui ne répond pas est une ligne de son onglet, et ne fait pas échouer le job. Une heure qu'aucun log ne contient plus s'affiche `–`. Les heures sont celles de chaque serveur. Un SDK, un plugin n'ont pas de processus, donc pas d'heures. Non couvert : un processus en mode HPEL sans son text log n'a pas d'heure d'arrêt.
+
+Testé par [`ci/test-server-report.py`](ci/test-server-report.py) (étape `stub-unit`) sur de fausses installations et de faux processus. **À valider sur un vrai serveur AIX** : la première exécution.

@@ -1,0 +1,15 @@
+---
+# On each server, as the WebSphere account. Read-only. A server that does not
+# answer, or fails, is a line of the report - it does not stop the others.
+- name: Read the server
+  wasevo.websphere.was_server_info:
+    was_home: "{{ server_report_was_home }}"
+    profiles_dir: "{{ server_report_profiles_dir }}"
+    log_root: "{{ server_report_log_root }}"
+    ihs_home: "{{ server_report_ihs_home }}"
+    plugin_home: "{{ server_report_plugin_home }}"
+    sdk_subdir: "{{ server_report_sdk_subdir }}"
+  become: true
+  register: server_report_read
+  ignore_errors: true
+  ignore_unreachable: true

@@ -1,0 +1,73 @@
+---
+# Server report: one HTML page, a tab per environment - the products and their
+# versions, the processes, when each started and stopped, the javacores.
+#
+#   ansible-playbook -i inventories/aix <this>
+#   ansible-playbook -i inventories/aix <this> -e server_report_mail_to=team@example.com
+#
+# On demand and read-only: no wsadmin, no WebSphere account, nothing started
+# or stopped. The tabs and their inventory groups are the inventory's:
+# server_report_environments (inventories/aix/group_vars/all/47_server_report.yml).
+# A tab without a server in the inventory stays empty; a server that does not
+# answer is shown as such.
+#
+# AWX: "WAS AIX - Server report" (ci/awx/apply-discover.sh), form
+# surveys/server-report.json. Role: traditional.server_report.
+
+- name: List the servers of each environment
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  tasks:
+    - name: Select
+      ansible.builtin.include_role:
+        name: wasevo.websphere.traditional.server_report
+        tasks_from: select.yml
+
+- name: Read each server
+  hosts: server_report_targets
+  gather_facts: false
+  # The slowest server does not hold the others back.
+  strategy: ansible.builtin.free
+  tasks:
+    - name: Collect
+      ansible.builtin.include_role:
+        name: wasevo.websphere.traditional.server_report
+        tasks_from: collect.yml
+
+- name: Make the page, on the controller
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Render
+      ansible.builtin.include_role:
+        name: wasevo.websphere.traditional.server_report
+        tasks_from: render.yml
+
+- name: Deliver it to the report host
+  hosts: "{{ server_report_hosts | default('discover_report') }}"
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Deliver
+      ansible.builtin.include_role:
+        name: wasevo.websphere.traditional.server_report
+        tasks_from: deliver.yml
+
+- name: Nothing left on the controller
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: The working directory goes
+      ansible.builtin.file:
+        path: "{{ _server_report_work.path }}"
+        state: absent
+      when: _server_report_work.path is defined
+      changed_when: false
+      check_mode: false

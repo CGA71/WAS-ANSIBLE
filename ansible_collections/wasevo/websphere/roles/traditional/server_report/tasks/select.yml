@@ -1,0 +1,59 @@
+---
+# On the controller: the servers of each tab, before any of them is reached.
+- name: The inventory names the tabs
+  ansible.builtin.assert:
+    that:
+      - server_report_environments | length > 0
+      - server_report_environments | selectattr('name', 'defined') | selectattr('groups', 'defined') | length
+        == server_report_environments | length
+    fail_msg: >-
+      server_report_environments is empty or incomplete: a list of
+      {name: <tab>, groups: [<inventory group>]} in the inventory's group_vars/all.
+    quiet: true
+
+- name: The report has somewhere to go
+  ansible.builtin.assert:
+    that:
+      - (groups[server_report_hosts] | default([]) | length > 0 and _dir is match('^/'))
+        or server_report_mail_to | default('', true) | trim | length > 0
+    fail_msg: >-
+      No destination: the group {{ server_report_hosts }} of the inventory is
+      empty or its directory is not an absolute path ({{ _dir or 'not set' }}),
+      and there is no mail recipient.
+    quiet: true
+  vars:
+    _dir: >-
+      {%- set host = (groups[server_report_hosts] | default([]) + ['localhost']) | first -%}
+      {{ survey_server_report_dir | default('', true) | trim or server_report_dir
+         or hostvars[host].discover_report_dir | default('', true) }}
+
+# Several entries may be one machine (<server>, <server>-dmgr): the first one
+# is read, under the machine's name.
+- name: The servers of each tab
+  ansible.builtin.set_fact:
+    _server_report_tabs: >-
+      {%- set tabs = [] -%}
+      {%- for env in server_report_environments -%}
+      {%-   set machines = {} -%}
+      {%-   for g in groups if g is match('^(?:' ~ (env.groups | join('|')) ~ ')$') -%}
+      {%-     for h in groups[g] -%}
+      {%-       set _ = machines.setdefault(hostvars[h].ansible_host | default(h, true), h) -%}
+      {%-     endfor -%}
+      {%-   endfor -%}
+      {%-   set _ = tabs.append({'name': env.name, 'groups': env.groups, 'machines': machines}) -%}
+      {%- endfor -%}
+      {{ tabs }}
+
+- name: They join the group the collection runs on
+  ansible.builtin.add_host:
+    name: "{{ item }}"
+    groups: server_report_targets
+  loop: "{{ _server_report_tabs | map(attribute='machines') | map('dict2items') | flatten | map(attribute='value') | unique }}"
+  changed_when: false
+
+- name: What will be read
+  ansible.builtin.debug:
+    msg: "{{ item.name }}: {{ item.machines.keys() | sort | join(', ') or 'no server in the inventory yet, the tab stays empty' }}"
+  loop: "{{ _server_report_tabs }}"
+  loop_control:
+    label: "{{ item.name }}"

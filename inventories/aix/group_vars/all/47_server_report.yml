@@ -1,0 +1,14 @@
+---
+# The tabs of the server report (playbooks/traditional_server_report.yml, AWX
+# "WAS AIX - Server report"): their titles, in order, and the groups of this
+# inventory each one shows - its servers, and those of its child groups.
+#
+# A group is matched whole, as a regular expression. Beside the was_* groups
+# of hosts.yml, the pattern takes the ones the inventory discovery job names
+# after the environment (dev, dev01, val02...). A group that does not exist
+# yet leaves the tab empty: add it to hosts.yml and the next run fills it.
+server_report_environments:
+  - {name: DEV, groups: [was_dev, "dev([0-9]{2})?"]}
+  - {name: VAL, groups: [was_val, "val([0-9]{2})?"]}
+  - {name: PREPROD, groups: [was_pre, "preprod([0-9]{2})?"]}
+  - {name: PROD, groups: [was_prd, "prod([0-9]{2})?"]}

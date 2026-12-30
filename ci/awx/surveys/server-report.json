@@ -1,0 +1,39 @@
+{
+  "name": "WAS AIX server report",
+  "description": "One HTML page, a tab per environment: versions, processes, start and stop times, javacores of every server of the inventory.",
+  "spec": [
+    {
+      "question_name": "Destination directory",
+      "question_description": "On the report host (group discover_report). Empty: the directory of the inventory.",
+      "variable": "survey_server_report_dir",
+      "type": "text",
+      "required": false,
+      "min": 0,
+      "max": 1024,
+      "default": "",
+      "choices": ""
+    },
+    {
+      "question_name": "Recipients",
+      "question_description": "The page by mail too, as an attachment: addresses separated by commas. Empty: no mail.",
+      "variable": "server_report_mail_to",
+      "type": "text",
+      "required": false,
+      "min": 0,
+      "max": 1024,
+      "default": "",
+      "choices": ""
+    },
+    {
+      "question_name": "SMTP server",
+      "question_description": "Used only with recipients. Empty: localhost.",
+      "variable": "server_report_smtp_host",
+      "type": "text",
+      "required": false,
+      "min": 0,
+      "max": 255,
+      "default": "",
+      "choices": ""
+    }
+  ]
+}

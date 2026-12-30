@@ -1,0 +1,17 @@
+---
+# On the report host: the page into its directory, in place of the last one.
+- name: Deliver the page
+  ansible.builtin.copy:
+    src: "{{ hostvars['localhost']._server_report_work.path }}/{{ server_report_file }}"
+    dest: "{{ _dir }}/{{ server_report_file }}"
+    mode: "0644"
+  vars:
+    _dir: >-
+      {{ survey_server_report_dir | default('', true) | trim or server_report_dir
+         or discover_report_dir | default('', true) }}
+  when: _dir is match('^/')
+  register: _server_report_delivered
+
+- name: Where it is
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}:{{ _server_report_delivered.dest | default('not delivered here') }}"
