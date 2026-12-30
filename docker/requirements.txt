@@ -1,0 +1,5 @@
+# What the image adds to ci/offline/requirements.txt.
+# ansible-runner: AWX starts every job of an Execution Environment through it.
+# kubernetes: the platform and Liberty / OpenShift roles (kubernetes.core).
+ansible-runner==2.4.1
+kubernetes==31.0.0

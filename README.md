@@ -345,6 +345,21 @@ ansible-playbook -i inventories/was $COL/traditional_cluster_members.yml   -e wa
 - Set Job Template timeouts generously: a wsadmin batch takes minutes.
 - `serial` stays in the playbook for ripple restarts. It is not a workflow split.
 
+### The work image
+
+[`docker/Dockerfile`](docker/Dockerfile) holds everything needed to work on this repository: ansible-core 2.15, ansible-lint, yamllint, the four collections and Node from `ci/offline`, plus an SSH client, `sshpass`, git, curl, jq, `ansible-runner` and the `kubernetes` package. No inventory, key, password or IBM binary goes in: the repository is mounted, the credentials are given at launch.
+
+```bash
+bash docker/build.sh           # build and test - needs Docker, and internet for the build only
+bash docker/build.sh --save    # also build/was-evolution-work-1.0.tar.gz, for a site without internet
+docker load -i was-evolution-work-1.0.tar.gz                                    # there
+
+docker compose -f docker/compose.yml run --rm work                              # a shell, the repository on /work
+docker compose -f docker/compose.yml run --rm work bash ci/check-all.sh         # the pipeline's checks
+```
+
+The SSH keys come from `~/.ssh` (`SSH_DIR` names another directory), mounted read-only. The same image serves the GitLab jobs that reach a server (`AIX_JOB_IMAGE`, which needs an SSH client) and AWX, once pushed to a registry AWX reads: *Administration > Execution Environments*, then the job templates' *Execution Environment*.
+
 ## 12. Security
 
 This repository is **public on the internal GitLab for now**, deliberately, to avoid token friction during bootstrap. It will be restricted later. Until then:
@@ -2231,6 +2246,21 @@ ansible-playbook -i inventories/was $COL/traditional_cluster_members.yml -e was_
 - **Les nœuds d'un workflow ne partagent pas les facts.** Une valeur qui traverse deux nœuds — le tag d'image produit par le build — passe par `set_stats`.
 - Régler les timeouts des Job Templates large : un lot wsadmin dure des minutes.
 - `serial` reste dans le playbook pour les redémarrages en cascade. Ce n'est pas un découpage de workflow.
+
+### L'image de travail
+
+[`docker/Dockerfile`](docker/Dockerfile) contient tout le nécessaire pour travailler sur ce dépôt : ansible-core 2.15, ansible-lint, yamllint, les quatre collections et Node depuis `ci/offline`, plus un client SSH, `sshpass`, git, curl, jq, `ansible-runner` et le paquet `kubernetes`. Aucun inventaire, clé, mot de passe ni binaire IBM n'y entre : le dépôt est monté, les identifiants sont donnés au lancement.
+
+```bash
+bash docker/build.sh           # construire et tester - demande Docker, et internet pour la construction seulement
+bash docker/build.sh --save    # aussi build/was-evolution-work-1.0.tar.gz, pour un site sans internet
+docker load -i was-evolution-work-1.0.tar.gz                                    # sur ce site
+
+docker compose -f docker/compose.yml run --rm work                              # un shell, le dépôt sur /work
+docker compose -f docker/compose.yml run --rm work bash ci/check-all.sh         # les contrôles du pipeline
+```
+
+Les clés SSH viennent de `~/.ssh` (`SSH_DIR` désigne un autre répertoire), monté en lecture seule. La même image sert aux jobs GitLab qui joignent un serveur (`AIX_JOB_IMAGE`, qui exige un client SSH) et à AWX, une fois poussée dans un registre qu'AWX lit : *Administration > Execution Environments*, puis l'*Execution Environment* des job templates.
 
 ## 12. Sécurité
 

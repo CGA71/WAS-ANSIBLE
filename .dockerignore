@@ -1,0 +1,5 @@
+# docker/Dockerfile only needs these two: no inventory, no certificate, no
+# history ever enters the build context.
+*
+!ci/offline
+!docker/requirements.txt

@@ -1,0 +1,26 @@
+---
+# A shell in the work image, this repository mounted on /work:
+#
+#   docker compose -f docker/compose.yml run --rm work
+#   docker compose -f docker/compose.yml run --rm work bash ci/check-all.sh
+#
+# SSH_DIR: the directory of the SSH keys, ~/.ssh by default, mounted read-only
+# and copied in the container with the modes ssh requires (a Windows mount
+# shows every file open to all, which ssh refuses).
+services:
+  work:
+    image: ${WORK_IMAGE:-was-evolution-work:1.0}
+    working_dir: /work
+    stdin_open: true
+    tty: true
+    entrypoint: ["bash", "/work/docker/entrypoint.sh"]
+    command: ["bash"]
+    volumes:
+      - ..:/work
+      - ${SSH_DIR:-~/.ssh}:/ssh:ro
+    environment:
+      # Named outright: Ansible ignores an ansible.cfg found in a directory
+      # open to all, which a Windows mount is.
+      ANSIBLE_CONFIG: /work/ansible.cfg
+      ANSIBLE_COLLECTIONS_PATH: /work:/usr/share/ansible/collections
+      ANSIBLE_ROLES_PATH: /work/ansible_collections/wasevo/websphere/roles
