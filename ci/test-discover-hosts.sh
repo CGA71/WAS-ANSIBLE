@@ -85,9 +85,10 @@ printf '<product><id>IHS</id><version>9.0.5.21</version></product>\n' > "$A/IHS9
 printf '#!/bin/sh\necho "Name                  IBM HTTP Server"\necho "Version               9.0.5.14"\n' > "$A/IHS9/SITEB/bin/versioninfo.sh"
 printf 'Listen 80\nListen 0.0.0.0:443\n' > "$A/IHS9/SITEA/conf/httpd.conf"
 printf 'Listen 8080\n' > "$A/IHS9/SITEB/conf/httpd.conf"
-# A process whose arguments look like SITEA's running httpd.
+# A process whose arguments look like SITEA's running httpd. No "-k start": it is a
+# copy of sleep, which exits at once on an option it does not know.
 cp /bin/sleep "$A/IHS9/SITEA/bin/httpd"
-"$A/IHS9/SITEA/bin/httpd" 600 -k start 2>/dev/null &
+"$A/IHS9/SITEA/bin/httpd" 600 &
 echo $! > "$T/httpd.pid"
 
 # --- srvb: node, wsadmin fails -> configuration repository -------------------

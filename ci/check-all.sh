@@ -26,6 +26,11 @@ AIX_INVENTORY="${AIX_INVENTORY:-inventories/aix}"
 LOGS="${CHECK_LOGS:-check-logs}"
 export PATH="/opt/node/bin:$PATH"
 mkdir -p "$LOGS"
+# The same settings everywhere: GitLab checks out into a directory open to all,
+# where Ansible ignores ansible.cfg. In the work image it would be read, and
+# its callbacks would write in the middle of the JSON a test parses.
+: > "$LOGS/ansible.cfg"
+export ANSIBLE_CONFIG="$(cd "$LOGS" && pwd)/ansible.cfg"
 
 # --- the steps ---------------------------------------------------------------
 
@@ -124,7 +129,8 @@ step_syntax() {
     local rc=0 inv pb extra listed
     listed=" "
     while IFS='|' read -r inv pb extra; do
-        inv="$(echo "$inv" | xargs)"; pb="$(echo "$pb" | xargs)"; extra="$(echo "$extra" | xargs)"
+        # Unquoted: the blanks around go. Not xargs, whose echo takes "-e".
+        inv="$(printf '%s' $inv)"; pb="$(printf '%s' $pb)"
         [ -n "$pb" ] || continue
         listed="$listed$pb "
         case "$inv" in

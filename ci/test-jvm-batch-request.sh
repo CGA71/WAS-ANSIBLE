@@ -84,7 +84,7 @@ acting '{"jvm_batch": "DMGR"}'           ""        m2
 acting '{"jvm_batch": "NODEAGENT"}'      "m2 m3"
 acting '{"jvm_batch": ["1024"]}'         "m2 m3"
 acting '{"jvm_batch": "512"}'            "m2"      m2
-acting '{"jvm_batch": "512"}'            "m3"      m3-node
+acting '{"jvm_batch": "512"}'            "m3-node" m3-node
 acting '{"jvm_batch": "512"}'            ""        m1
 # jvm_hosts names the hosts itself.
 acting '{"jvm_batch": "DMGR", "jvm_hosts": "dmgr"}' "m1-dmgr"
