@@ -84,6 +84,24 @@ def javacore(path, profile_path, server, when):
                 "%s/config CellT NodeT %s\n" % (profile_path, server), when)
 
 
+# The pipeline's image has no ps, every AIX and Linux server has: one that
+# reads /proc stands in for it, when it is missing.
+if not shutil.which("ps"):
+    command(WORK + "/bin/ps", """exec "%s" - <<'PY'
+import os
+ticks, up = os.sysconf("SC_CLK_TCK"), float(open("/proc/uptime").read().split()[0])
+print("PID ELAPSED COMMAND")
+for pid in filter(str.isdigit, os.listdir("/proc")):
+    try:
+        args = open("/proc/%%s/cmdline" %% pid).read().replace("\\0", " ")
+        age = max(0, int(up - int(open("/proc/%%s/stat" %% pid).read().rsplit(")", 1)[1].split()[19]) / ticks))
+    except OSError:
+        continue
+    print("%%s %%d-%%02d:%%02d:%%02d %%s" %% (pid, age // 86400, age // 3600 %% 24, age // 60 %% 60, age %% 60, args))
+PY
+""" % sys.executable)
+    os.environ["PATH"] = WORK + "/bin" + os.pathsep + os.environ["PATH"]
+
 # --- one server ---------------------------------------------------------------
 BASE = os.path.join(WORK, "srv")
 WAS, IHS, PLG, LOGS = BASE + "/WebSphere9/AppServer", BASE + "/IHS9", BASE + "/Plugins9", BASE + "/applogs"
