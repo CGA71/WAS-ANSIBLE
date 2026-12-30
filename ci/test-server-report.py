@@ -84,8 +84,11 @@ def javacore(path, profile_path, server, when):
                 "%s/config CellT NodeT %s\n" % (profile_path, server), when)
 
 
-# The pipeline's image has no ps, every AIX and Linux server has: one that
-# reads /proc stands in for it, when it is missing.
+# The pipeline's image has neither ps nor ssh. When missing: a ps that reads
+# /proc, and an ssh that fails as the real one does when nobody answers.
+if not shutil.which("ssh"):
+    command(WORK + "/bin/ssh", 'echo "ssh: connect to host: Connection refused" >&2; exit 255\n')
+    os.environ["PATH"] = WORK + "/bin" + os.pathsep + os.environ["PATH"]
 if not shutil.which("ps"):
     command(WORK + "/bin/ps", """exec "%s" - <<'PY'
 import os
