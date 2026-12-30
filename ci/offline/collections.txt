@@ -1,5 +1,6 @@
-# The collections the CI installs, from ci/offline/collections only. A
-# superset of collections/requirements.yml. Versions: the tarballs' names,
+# The collections the CI installs, from ci/offline/collections only.
+# collections/requirements.yml, which AWX installs, names the same tarballs:
+# change both. Versions: the tarballs' names,
 # each the newest whose requires_ansible accepts ansible-core 2.15 (AWX's
 # version); community.okd 4.0.2 wants kubernetes.core >=5.0.0,<6.0.0.
 ansible.posix 1.6.2

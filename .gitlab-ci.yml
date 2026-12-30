@@ -15,7 +15,7 @@
 #
 #   validation   No change anywhere.
 #                checks        every static check, one job (ci/check-all.sh):
-#                              yamllint, ansible-lint (advisory), syntax,
+#                              yamllint, collections, ansible-lint (advisory), syntax,
 #                              jvm-batch, model-matrix, pilot-render,
 #                              stub-unit, portal-unit - each step runs, the
 #                              job ends with a table of all of them

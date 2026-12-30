@@ -5,6 +5,8 @@
 #   yamllint  ansible-lint  syntax  jvm-batch  model-matrix  pilot-render
 #   stub-unit  portal-unit
 #
+# and since then collections: requirements.yml installed the way AWX does it.
+#
 # Each step runs even when an earlier one failed, its output in
 # check-logs/<step>.log; the job ends with a table and fails when one step
 # did. ansible-lint is advisory, as it was: a failure shows, it does not fail
@@ -35,6 +37,22 @@ step_ansible_lint() {
     # --offline: ansible-lint would otherwise install requirements.yml from
     # galaxy.ansible.com itself; the collections are installed already.
     ansible-lint --offline "$COLLECTION"
+}
+
+step_collections() {
+    # The command AWX runs at project sync, from the same directory, with a
+    # Galaxy server nobody answers for: requirements.yml must install from the
+    # repository's tarballs alone. --force: the toolchain has them already.
+    local dest rc=0 t
+    dest="$(mktemp -d)"
+    ANSIBLE_GALAXY_SERVER=http://127.0.0.1:9 ansible-galaxy collection install \
+        -r collections/requirements.yml -p "$dest" --force || rc=1
+    for t in ci/offline/collections/*.tar.gz; do
+        grep -q "name: $t\$" collections/requirements.yml \
+            || { echo "FAIL: $t is not in collections/requirements.yml"; rc=1; }
+    done
+    rm -rf "$dest"
+    return $rc
 }
 
 # THE ENVIRONMENT HAS TO BE PASSED, EVEN HERE. Most playbooks take their host
@@ -231,7 +249,7 @@ step_portal_unit() {
 
 # --- the run -----------------------------------------------------------------
 
-ALL="yamllint ansible-lint syntax jvm-batch model-matrix pilot-render stub-unit portal-unit"
+ALL="yamllint collections ansible-lint syntax jvm-batch model-matrix pilot-render stub-unit portal-unit"
 STEPS="${*:-$ALL}"
 declare -A RESULT DURATION
 failed=0

@@ -23,11 +23,13 @@ refresh.sh            on a workstation WITH internet: download again, rewrite SH
 
 1. Edit `requirements.txt`, `collections.txt` or `node.txt` (and `requirements-git.txt` for dulwich or merge3).
 2. On a workstation that has internet access: `bash ci/offline/refresh.sh`.
-3. `git status ci/offline`, then commit `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` and the lists together. A job whose files do not match `SHA256SUMS` stops before installing anything.
+3. A collection's version changed: its tarball's name in `collections/requirements.yml`, which AWX installs from this directory.
+4. `git status ci/offline`, then commit `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` and the lists together. A job whose files do not match `SHA256SUMS` stops before installing anything.
 
 1. Modifier `requirements.txt`, `collections.txt` ou `node.txt` (et `requirements-git.txt` pour dulwich ou merge3).
 2. Sur un poste qui a accès à internet : `bash ci/offline/refresh.sh`.
-3. `git status ci/offline`, puis commiter ensemble `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` et les listes. Un job dont les fichiers ne correspondent pas à `SHA256SUMS` s'arrête avant d'installer quoi que ce soit.
+3. Version d'une collection changée : le nom de son archive dans `collections/requirements.yml`, qu'AWX installe depuis ce répertoire.
+4. `git status ci/offline`, puis commiter ensemble `wheels.tar.gz`, `collections/`, `node/`, `SHA256SUMS` et les listes. Un job dont les fichiers ne correspondent pas à `SHA256SUMS` s'arrête avant d'installer quoi que ce soit.
 
 Changing `CI_BASE_IMAGE` to another Python than 3.11 means new wheels: set `--python-version` and `--abi` in `refresh.sh` to match. / Changer `CI_BASE_IMAGE` pour un autre Python que 3.11 impose de nouvelles wheels : aligner `--python-version` et `--abi` dans `refresh.sh`.
 

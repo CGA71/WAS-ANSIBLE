@@ -1,28 +1,24 @@
 ---
-# Resolved by AWX at project sync, and by the CI jobs. In production these are
-# baked into the Execution Environment image.
+# Installed by AWX at project sync, from the tarballs of this repository:
+# nothing is downloaded from galaxy.ansible.com. The paths start at the
+# repository's root, the directory AWX runs ansible-galaxy from; run it from
+# there by hand too.
 #
-# The traditional plane on AIX only. kubernetes.core and community.okd are not
-# here: Kubernetes / OpenShift is set aside for now, and nothing the pipeline
-# or the AWX workflows run calls them. The Liberty / OpenShift roles stay in
-# the collection; whoever revives that plane adds the two back here (and to
-# galaxy.yml) - forge_preflight already names them for runtime.product
-# liberty_ocp and fails on their absence with that message.
+# AWX's "Enable Collection(s) Download" (Settings > Jobs) must stay on: off, it
+# skips this file altogether, tarballs included.
 #
-# Keep this file a superset of forge_collections.common in forge_preflight:
-# the preflight checks those against what is installed.
+# To change a version: ci/offline/collections.txt, then ci/offline/refresh.sh
+# (which downloads the tarballs), then the names below. The "collections" step
+# of ci/check-all.sh installs this file the way AWX does.
+#
+# kubernetes.core and community.okd are for the platform and Liberty /
+# OpenShift roles; the AIX jobs use the other two only.
 collections:
-  # Liberty / OpenShift plane
-  - name: kubernetes.core
-    version: ">=3.0.0"
-  # community.okd, not redhat.openshift: the latter is a Red Hat certified
-  # collection published on Automation Hub, not on galaxy.ansible.com, so
-  # ansible-galaxy cannot resolve it at all without a Hub token. community.okd
-  # is the Galaxy equivalent of the same OpenShift modules.
-  - name: community.okd
-    version: ">=2.0.0"
-  # both planes
-  - name: ansible.posix
-    version: ">=1.5.4"
-  - name: community.general
-    version: ">=8.0.0"
+  - name: ci/offline/collections/ansible-posix-1.6.2.tar.gz
+    type: file
+  - name: ci/offline/collections/community-general-10.7.9.tar.gz
+    type: file
+  - name: ci/offline/collections/kubernetes-core-5.4.3.tar.gz
+    type: file
+  - name: ci/offline/collections/community-okd-4.0.2.tar.gz
+    type: file

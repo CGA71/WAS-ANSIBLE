@@ -301,6 +301,8 @@ Official WebSphere Liberty images on `icr.io/appcafe` ship **IBM Semeru Runtime,
 
 ## 11. Running it
 
+The collections come from the repository, not from the internet: [`collections/requirements.yml`](collections/requirements.yml) names the tarballs of `ci/offline/collections/`. AWX runs this same command, from the project's root, at every project sync, so a sync no longer depends on galaxy.ansible.com. Two conditions: *Enable Collection(s) Download* stays on in AWX (*Settings > Jobs*; off, AWX skips the file, tarballs included), and the project follows a branch that carries the tarballs. The `collections` step of [`ci/check-all.sh`](ci/check-all.sh) replays the command without a Galaxy server. To change a version: `ci/offline/collections.txt`, `ci/offline/refresh.sh`, then the names in `requirements.yml`.
+
 ```bash
 COL=ansible_collections/wasevo/websphere/playbooks
 
@@ -401,7 +403,7 @@ more to recover than a refused playbook.
 
 | Stage | Jobs | What it proves |
 |---|---|---|
-| **validation** | `checks` | Every static check, **one job**, [`ci/check-all.sh`](ci/check-all.sh): `yamllint`, `ansible-lint` (advisory), `syntax` (one line per playbook; a playbook without a line is named), `jvm-batch`, `model-matrix`, `pilot-render`, `stub-unit`, `portal-unit`. Each step runs even when an earlier one failed, its log in `check-logs/`; the job ends with a table of all of them and fails when one did. `bash ci/check-all.sh syntax stub-unit` runs some |
+| **validation** | `checks` | Every static check, **one job**, [`ci/check-all.sh`](ci/check-all.sh): `yamllint`, `collections`, `ansible-lint` (advisory), `syntax` (one line per playbook; a playbook without a line is named), `jvm-batch`, `model-matrix`, `pilot-render`, `stub-unit`, `portal-unit`. Each step runs even when an earlier one failed, its log in `check-logs/`; the job ends with a table of all of them and fails when one did. `bash ci/check-all.sh syntax stub-unit` runs some |
 | | `git:tag` | On a tag: `vX.Y.Z`, the version `galaxy.yml` declares, a commit of the default branch, above every other version |
 | | `git:merge` | The branch merged into its target, computed in memory: blocking in a merge request pipeline, advisory on a branch push (into the default branch). Fails on a conflict, naming the files, and on two histories with no common commit |
 | | `git:retrofit` | On the default branch: it merged into **every other branch**, each computed in memory — up to date, fast-forward, clean, or the job fails naming the branch and its conflicting files. `RETROFIT_SKIP` (a regular expression) leaves branches out |
@@ -2185,6 +2187,8 @@ Les images officielles WebSphere Liberty sur `icr.io/appcafe` embarquent **IBM S
 
 ## 11. Exécution
 
+Les collections viennent du dépôt, pas d'internet : [`collections/requirements.yml`](collections/requirements.yml) nomme les archives de `ci/offline/collections/`. AWX lance cette même commande, depuis la racine du projet, à chaque synchronisation : elle ne dépend donc plus de galaxy.ansible.com. Deux conditions : *Enable Collection(s) Download* reste activé dans AWX (*Settings > Jobs* ; désactivé, AWX saute le fichier, archives comprises), et le projet suit une branche qui porte les archives. L'étape `collections` de [`ci/check-all.sh`](ci/check-all.sh) rejoue la commande sans serveur Galaxy. Pour changer une version : `ci/offline/collections.txt`, `ci/offline/refresh.sh`, puis les noms dans `requirements.yml`.
+
 ```bash
 COL=ansible_collections/wasevo/websphere/playbooks
 
@@ -2286,7 +2290,7 @@ dans un état bien plus coûteux à récupérer qu'un playbook refusé.
 
 | Étape | Jobs | Ce qu'elle prouve |
 |---|---|---|
-| **validation** | `checks` | Tous les contrôles statiques, **un seul job**, [`ci/check-all.sh`](ci/check-all.sh) : `yamllint`, `ansible-lint` (indicatif), `syntax` (une ligne par playbook ; un playbook sans ligne est nommé), `jvm-batch`, `model-matrix`, `pilot-render`, `stub-unit`, `portal-unit`. Chaque étape s'exécute même si une précédente a échoué, son log dans `check-logs/` ; le job finit par un tableau de toutes et échoue si l'une a échoué. `bash ci/check-all.sh syntax stub-unit` en lance certaines |
+| **validation** | `checks` | Tous les contrôles statiques, **un seul job**, [`ci/check-all.sh`](ci/check-all.sh) : `yamllint`, `collections`, `ansible-lint` (indicatif), `syntax` (une ligne par playbook ; un playbook sans ligne est nommé), `jvm-batch`, `model-matrix`, `pilot-render`, `stub-unit`, `portal-unit`. Chaque étape s'exécute même si une précédente a échoué, son log dans `check-logs/` ; le job finit par un tableau de toutes et échoue si l'une a échoué. `bash ci/check-all.sh syntax stub-unit` en lance certaines |
 | | `git:tag` | Sur un tag : `vX.Y.Z`, la version que déclare `galaxy.yml`, un commit de la branche par défaut, au-dessus de toutes les autres versions |
 | | `git:merge` | La branche fusionnée dans sa cible, calculée en mémoire : bloquant dans un pipeline de merge request, indicatif sur un push de branche (vers la branche par défaut). Échoue sur un conflit, en nommant les fichiers, et sur deux historiques sans commit commun |
 | | `git:retrofit` | Sur la branche par défaut : sa fusion dans **chacune des autres branches**, calculée en mémoire — à jour, avance rapide, propre, ou le job échoue en nommant la branche et ses fichiers en conflit. `RETROFIT_SKIP` (expression régulière) écarte des branches |
