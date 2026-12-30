@@ -350,7 +350,7 @@ ansible-playbook -i inventories/was $COL/traditional_cluster_members.yml   -e wa
 [`docker/Dockerfile`](docker/Dockerfile) holds everything needed to work on this repository: ansible-core 2.15, ansible-lint, yamllint, the four collections and Node from `ci/offline`, plus an SSH client, `sshpass`, git, curl, jq, `ansible-runner` and the `kubernetes` package. No inventory, key, password or IBM binary goes in: the repository is mounted, the credentials are given at launch.
 
 ```bash
-bash docker/build.sh           # build and test - needs Docker, and internet for the build only
+bash docker/build.sh           # build and test - needs Docker with buildx, or Podman, and internet for the build only
 bash docker/build.sh --save    # also build/was-evolution-work-1.0.tar.gz, for a site without internet
 docker load -i was-evolution-work-1.0.tar.gz                                    # there
 
@@ -2252,7 +2252,7 @@ ansible-playbook -i inventories/was $COL/traditional_cluster_members.yml -e was_
 [`docker/Dockerfile`](docker/Dockerfile) contient tout le nécessaire pour travailler sur ce dépôt : ansible-core 2.15, ansible-lint, yamllint, les quatre collections et Node depuis `ci/offline`, plus un client SSH, `sshpass`, git, curl, jq, `ansible-runner` et le paquet `kubernetes`. Aucun inventaire, clé, mot de passe ni binaire IBM n'y entre : le dépôt est monté, les identifiants sont donnés au lancement.
 
 ```bash
-bash docker/build.sh           # construire et tester - demande Docker, et internet pour la construction seulement
+bash docker/build.sh           # construire et tester - demande Docker avec buildx, ou Podman, et internet pour la construction seulement
 bash docker/build.sh --save    # aussi build/was-evolution-work-1.0.tar.gz, pour un site sans internet
 docker load -i was-evolution-work-1.0.tar.gz                                    # sur ce site
 
