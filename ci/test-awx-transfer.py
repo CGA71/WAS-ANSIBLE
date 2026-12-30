@@ -321,7 +321,7 @@ def seed_a(a):
     ee = a.new("execution_environments", name="AWX EE", image="quay.io/ansible/awx-ee:24.6.1",
                pull="missing")
     prj = a.new("projects", name="WAS Evolution", organization=org["id"], scm_type="git",
-                scm_url="https://github.com/CGA71/WAS-Evolution.git", scm_branch="features",
+                scm_url="https://github.com/CGA71/WAS-ANSIBLE.git", scm_branch="features",
                 default_environment=ee["id"], scm_update_on_launch=False, allow_override=False)
     inv = a.new("inventories", name="WAS AIX", organization=org["id"])
     a.new("inventory_sources", name="WAS AIX from the project", inventory=inv["id"], source="scm",

@@ -15,7 +15,7 @@ Aucun script ne crée ces objets : ils portent un secret ou un choix de site.
 
 | Objet | Nom attendu | Remarque |
 |---|---|---|
-| Projet | `WAS Evolution` | Git, `https://github.com/CGA71/WAS-Evolution.git`, **branche `features`**, environnement d'exécution par défaut renseigné |
+| Projet | `WAS Evolution` | Git, `https://github.com/CGA71/WAS-ANSIBLE.git`, **branche `features`**, environnement d'exécution par défaut renseigné |
 | Credential machine | `ServeurAIX (ansible)` | clé SSH du compte WAS sur ServeurAIX |
 | Environnement d'exécution | — | au moins un job template doit en porter un : `apply-cell-workflow.sh` le reprend (sinon `could not work out which Execution Environment to use`) |
 | Credential vault | `WAS AIX vault` | optionnelle, voir `docs/vault.md` ; utile seulement si `sudo su -` demande un mot de passe |
